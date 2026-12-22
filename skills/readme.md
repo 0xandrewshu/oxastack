@@ -52,7 +52,7 @@ How these work together: `docs/plan-skills.md`.
 | Skill | What it does | Skill file |
 |---|---|---|
 | `handoff` | Write a short handoff note so a fresh session can pick up where this one left off. | [`handoff/SKILL.md`](handoff/SKILL.md) |
-| `pickup` | Start a session from the latest handoff note and plan, and confirm the context before acting. | [`pickup/SKILL.md`](pickup/SKILL.md) |
+| `pickup` | Start a session from the latest handoff note and plan, and start the next step right away when nothing needs the user, else confirm first. | [`pickup/SKILL.md`](pickup/SKILL.md) |
 
 ## Communicating with the user
 

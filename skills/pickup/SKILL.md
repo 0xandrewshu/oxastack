@@ -1,16 +1,13 @@
 ---
 name: pickup
-description: Start a session by finding the work to resume, usually from the latest tmp/handoff-*.md written by /handoff plus the most recently changed plan, then play the context back to the user for confirmation before doing anything. Ends with recommended next steps, blockers, upcoming work, which handoff file it read, and numbered choices, formatted with highlighted labels and section banners. Use when the user types /pickup, or says "pick up where we left off", "resume", or "what were we working on?".
+description: Start a session by finding the work to resume, usually from the latest tmp/handoff-*.md written by /handoff plus the most recently changed plan, play the context back to the user, and review whether the next step can start without them. If it can (one clear step, state matches the handoff, nothing waiting on the user, no risky action), it starts work right away; otherwise it says what stopped it and asks for confirmation first. Ends with recommended next steps, blockers, upcoming work, which handoff file it read, and numbered choices, formatted with highlighted labels and section banners. Use when the user types /pickup, or says "pick up where we left off", "resume", or "what were we working on?".
 allowed-tools: Bash, Read, Grep, Glob
 ---
 
 # Pickup
 
-This only orients. Don't edit files, commit, or start a task until the user confirms.
-
-Once they confirm, in a project that uses gad, start the task with `gad tasks start <plan>:<task>`. If it's refused
-because the session you take over from had it, their confirmation is the go-ahead for `--take-over`. If some other session
-has it, tell the user and ask.
+This orients, then decides whether the work can start without the user. Don't edit files, commit, or start a task
+before step 3 says you may start on your own, or the user confirms.
 
 ## 1. Find the source
 
@@ -58,7 +55,29 @@ Read the chosen handoff in full, then the plan's task list, the open tasks' deta
 latest progress notes. Open the artifacts the handoff lists only as far as you need to confirm
 what's next. Check the branch and recent commits against what the handoff claims.
 
-## 3. Reply
+## 3. Decide whether to start on your own
+
+Start without asking only if every one of these holds. Note the first one that fails, if any: the reply names it.
+
+- **One clear next step.** The handoff's next step (with gad, the task in progress, else the plan's next task) is a
+  single concrete task, and the handoff and the plan agree on it. You chose the source without guessing: the handoff
+  and a newer plan change don't disagree, and no other handoff or plan is as likely to be the one meant.
+- **The state matches.** You're on the branch the handoff names, the commits it lists are there, and nothing is
+  uncommitted that the handoff doesn't explain. No commit made after the handoff was written goes unexplained by the
+  handoff or the plan: such a commit may have finished the step already.
+- **Nothing waits on the user.** No open question or action for the user holds up the step (with gad, none in
+  `gad blockers list <plan> --open --kind user` holds the task, whatever its status). The handoff doesn't say the user
+  must decide, review or approve something first, and the step isn't a checkpoint where the plan or the project asks
+  for a review.
+- **No risky action.** The step doesn't itself need something the project's AGENTS.md or CLAUDE.md, the user's
+  standing instructions or your own defaults reserve for the user: such as a push, a pull request, a merge, a deploy,
+  a change to live infrastructure, production access, real spend, a message to a person, or deleting data you didn't
+  create. Local work that leads up to such a step is fine: plan to stop before the step itself.
+- **The user didn't ask only to look.** They didn't say "just show me", "don't start", or name other work.
+
+If all hold, you'll start in step 5 after the reply. Otherwise, wait for the user to confirm.
+
+## 4. Reply
 
 Format the reply with highlighted labels, section banners, tables, and task IDs with short
 names. If the project's AGENTS.md or CLAUDE.md names a style guide for agent messages, follow it,
@@ -71,8 +90,9 @@ Open with highlighted labeled lines, each label in inline code:
 - `` `Objective:` ``: 1-2 sentences
 - `` `Status:` ``: what was last finished (commit hashes), and anything uncommitted or differing
   from the handoff
-- `` `Needs from you:` ``: confirm or redirect before you start, plus any blocker only they can
-  clear
+- `` `Needs from you:` ``: when you're starting on your own, "nothing: starting Task <ID> (<short name>) now;
+  redirect any time". Otherwise, confirm or redirect before you start, why you didn't start on your own (the check in
+  step 3 that failed, in plain words), and any blocker only they can clear
 
 Then add these sections, in this order, each under a 76-character banner (exactly 76 characters
 inside the backticks), so the last lines show what's next and which source was used:
@@ -84,7 +104,8 @@ inside the backticks), so the last lines show what's next and which source was u
 - `UPCOMING WORK`: later tasks worth knowing about; leave the section out if there are none
 - `SOURCE`: the handoff file used (or "no handoff found") and the plan file, and other handoffs
   you passed over, if any
-- `YOUR CHOICES`: two to four numbered options, recommendation first: start the first
+- `YOUR CHOICES`: two to four numbered options, recommendation first. When you're starting on
+  your own: let it run, stop and take another step instead, or redirect. Otherwise: start the first
   recommended step, take another one, or redirect
 
 Example (invented, to show the shape):
@@ -96,7 +117,7 @@ Example (invented, to show the shape):
 
 `Status:` Last finished Task 2.1 (add the suggestions endpoint) in `a1b2c3d`. Tree is clean and matches the handoff.
 
-`Needs from you:` confirm Task 2.2 (debounce the input) as the next step, or redirect.
+`Needs from you:` nothing: starting Task 2.2 (debounce the input) now; redirect any time.
 
 ## `####  RECOMMENDED NEXT STEPS  ##############################################`
 
@@ -117,8 +138,18 @@ None.
 ## `####  YOUR CHOICES  ########################################################`
 
 - `Continue`
-  - 1\. Start Task 2.2 (debounce the input) (my recommendation)
-  - 2\. Start Task 2.3 (highlight matched text) instead
+  - 1\. Let Task 2.2 (debounce the input) run (my recommendation)
+  - 2\. Stop it and start Task 2.3 (highlight matched text) instead
 - `Redirect`
-  - 3\. Pick up different work
+  - 3\. Stop and pick up different work
 ```
+
+## 5. Start, or wait
+
+**Starting on your own:** right after the reply, in the same turn, start the task. In a project that uses gad, run
+`gad tasks start <plan>:<task>` and follow the steps it prints. If it's refused because the session you take over from
+has the task (the one the handoff hands over), the handoff is the go-ahead for `--take-over`. If some other session has
+it, don't take it: tell the user and wait. Then work as the project's rules say, and stop where step 3 told you to.
+
+**Waiting:** once the user confirms, start the same way. If the session you take over from has the task, their
+confirmation is the go-ahead for `--take-over`. If some other session has it, tell the user and ask.
